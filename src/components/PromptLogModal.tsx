@@ -1,17 +1,41 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { BookOpen } from 'lucide-react';
 
 interface PromptLogModalProps {
   isOpen: boolean;
   onClose: () => void;
   promptLogContent: string;
+  triggerRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
 export const PromptLogModal: React.FC<PromptLogModalProps> = ({
   isOpen,
   onClose,
   promptLogContent,
+  triggerRef,
 }) => {
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    // Focus into modal on open
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      // Restore focus to trigger button on close
+      triggerRef?.current?.focus();
+    };
+  }, [isOpen, onClose, triggerRef]);
+
   if (!isOpen) return null;
 
   return (
@@ -25,7 +49,7 @@ export const PromptLogModal: React.FC<PromptLogModalProps> = ({
         <div className="flex items-center justify-between pb-3 border-b border-[#1f293d]">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
-              <BookOpen className="w-5 h-5" />
+              <BookOpen className="w-5 h-5" aria-hidden="true" />
             </div>
             <div>
               <h2 id="prompt-log-title" className="text-lg font-bold">
@@ -37,9 +61,11 @@ export const PromptLogModal: React.FC<PromptLogModalProps> = ({
             </div>
           </div>
           <button
+            ref={closeButtonRef}
+            type="button"
             onClick={onClose}
             aria-label="Close prompt log dialog"
-            className="text-slate-400 hover:text-slate-200 text-lg px-2"
+            className="text-slate-400 hover:text-slate-200 text-lg px-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
             ✕
           </button>
@@ -53,8 +79,9 @@ export const PromptLogModal: React.FC<PromptLogModalProps> = ({
 
         <div className="mt-4 flex justify-end">
           <button
+            type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg bg-[#1a2333] hover:bg-[#232e42] text-xs font-medium text-slate-300 transition-colors"
+            className="px-4 py-2 rounded-lg bg-[#1a2333] hover:bg-[#232e42] text-xs font-medium text-slate-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
             Close Viewer
           </button>

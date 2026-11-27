@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, memo } from 'react';
 import { AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
 import { FalsePositive } from '../engine/types';
 
@@ -6,7 +6,7 @@ interface FalsePositiveCounterProps {
   falsePositives: FalsePositive[];
 }
 
-export const FalsePositiveCounter: React.FC<FalsePositiveCounterProps> = ({ falsePositives }) => {
+export const FalsePositiveCounter: React.FC<FalsePositiveCounterProps> = memo(({ falsePositives }) => {
   const [isExpanded, setIsExpanded] = useState(false);
 
   // Group by reason
@@ -20,7 +20,7 @@ export const FalsePositiveCounter: React.FC<FalsePositiveCounterProps> = ({ fals
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400">
-            <AlertTriangle className="w-5 h-5" />
+            <AlertTriangle className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
             <div className="text-xs uppercase tracking-wider text-slate-400 font-medium">
@@ -34,20 +34,21 @@ export const FalsePositiveCounter: React.FC<FalsePositiveCounterProps> = ({ fals
 
         {falsePositives.length > 0 && (
           <button
+            type="button"
             onClick={() => setIsExpanded(!isExpanded)}
             aria-expanded={isExpanded}
             aria-label="Toggle false positive breakdown details"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1a2333] hover:bg-[#232e42] border border-[#2d3a52] text-xs font-medium text-slate-300 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#1a2333] hover:bg-[#232e42] border border-[#2d3a52] text-xs font-medium text-slate-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
             {isExpanded ? (
               <>
                 <span>Hide details</span>
-                <ChevronUp className="w-3.5 h-3.5 text-slate-400" />
+                <ChevronUp className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
               </>
             ) : (
               <>
                 <span>View reasons ({falsePositives.length})</span>
-                <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
               </>
             )}
           </button>
@@ -89,4 +90,6 @@ export const FalsePositiveCounter: React.FC<FalsePositiveCounterProps> = ({ fals
       )}
     </div>
   );
-};
+});
+
+FalsePositiveCounter.displayName = 'FalsePositiveCounter';

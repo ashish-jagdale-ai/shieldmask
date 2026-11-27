@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Database } from 'lucide-react';
 import { PIICategory } from '../engine/types';
 
@@ -14,12 +14,12 @@ interface TokenMappingTableProps {
   mappings: TokenMapping[];
 }
 
-export const TokenMappingTable: React.FC<TokenMappingTableProps> = ({ mappings }) => {
+export const TokenMappingTable: React.FC<TokenMappingTableProps> = memo(({ mappings }) => {
   if (mappings.length === 0) {
     return (
       <div className="bg-[#111726] border border-[#1f293d] rounded-xl p-5 shadow-xl">
         <h4 className="text-sm font-semibold text-slate-200 flex items-center gap-2 mb-2">
-          <Database className="w-4 h-4 text-cyan-400" />
+          <Database className="w-4 h-4 text-cyan-400" aria-hidden="true" />
           Consistent Pseudonym Token Mappings
         </h4>
         <p className="text-xs text-slate-400">
@@ -33,7 +33,7 @@ export const TokenMappingTable: React.FC<TokenMappingTableProps> = ({ mappings }
     <div className="bg-[#111726] border border-[#1f293d] rounded-xl p-5 shadow-xl">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h4 className="text-sm font-semibold text-slate-200 flex items-center gap-2">
-          <Database className="w-4 h-4 text-cyan-400" />
+          <Database className="w-4 h-4 text-cyan-400" aria-hidden="true" />
           Consistent Pseudonym Token Mappings
         </h4>
         <div className="text-[11px] px-2.5 py-1 rounded bg-cyan-950/40 text-cyan-300 border border-cyan-800/40">
@@ -73,4 +73,6 @@ export const TokenMappingTable: React.FC<TokenMappingTableProps> = ({ mappings }
       </div>
     </div>
   );
-};
+});
+
+TokenMappingTable.displayName = 'TokenMappingTable';

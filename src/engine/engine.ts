@@ -32,8 +32,13 @@ function overlaps(start: number, end: number, claims: SpanClaim[]): boolean {
   return false;
 }
 
-// Normalizer for consistent pseudonymization:
-// lowercase emails, strip spaces and hyphens from numbers, uppercase PAN/IP
+/**
+ * Normalizes sensitive entity values to ensure deterministic and consistent pseudonym mapping.
+ *
+ * @param category - The PII category of the entity (e.g. email, pan, card, etc.)
+ * @param val - The raw text value detected in the document
+ * @returns The normalized string representation for token lookup
+ */
 export function normalizeValue(category: PIICategory, val: string): string {
   if (category === 'email') {
     return val.trim().toLowerCase();
@@ -54,13 +59,13 @@ export function normalizeValue(category: PIICategory, val: string): string {
   return val.trim();
 }
 
-// Partial Masking per specification:
-// Email: a***@domain.com
-// Phone: +91-XXXXXX7890
-// PAN: ABCDE****F
-// Card: XXXX-XXXX-XXXX-1111
-// Aadhaar: XXXX-XXXX-0124
-// IP: 203.0.***.42
+/**
+ * Formats a sensitive entity into a safe partial mask preview preserving verification context.
+ *
+ * @param category - The PII category of the entity
+ * @param value - The raw text value of the entity
+ * @returns The masked string according to category-specific partial masking rules
+ */
 export function formatPartialMask(category: PIICategory, value: string): string {
   switch (category) {
     case 'email': {
@@ -111,11 +116,15 @@ export function formatPartialMask(category: PIICategory, value: string): string 
 }
 
 /**
- * Deterministic detection engine following exact specification:
- * Order: email → PAN → card → Aadhaar → IP → phone
- * A match is claimed only if it does not overlap text already claimed.
- * A candidate that matches a pattern but FAILS its validation must still have its span consumed silently,
- * so no later detector can eat part of it.
+ * Scans input text and redacts sensitive PII entities using a deterministic ordered pipeline:
+ * email -> PAN -> card -> Aadhaar -> IP -> phone.
+ *
+ * Spans that match regex patterns but fail validation (checksums, octets, etc.)
+ * are silently consumed to prevent downstream detector overlap.
+ *
+ * @param text - The raw input document text to scan and sanitize
+ * @param options - Configuration options including redaction mode and category filters
+ * @returns DetectionResult containing sanitized text, detected entities, and filtered false positives
  */
 export function scanAndSanitize(
   text: string,

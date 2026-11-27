@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Sparkles, CheckCircle2, AlertTriangle, Key, ArrowRight, Loader2 } from 'lucide-react';
 import { DetectionResult, RedactionMode } from '../engine/types';
 
@@ -8,6 +8,7 @@ interface ComplianceModalProps {
   result: DetectionResult;
   mode: RedactionMode;
   documentType: string;
+  triggerRef?: React.RefObject<HTMLButtonElement | null>;
 }
 
 export const GeminiComplianceModal: React.FC<ComplianceModalProps> = ({
@@ -16,12 +17,34 @@ export const GeminiComplianceModal: React.FC<ComplianceModalProps> = ({
   result,
   mode,
   documentType,
+  triggerRef,
 }) => {
   const [apiKey, setApiKey] = useState('');
   const [showKeyInput, setShowKeyInput] = useState(false);
   const [loading, setLoading] = useState(false);
   const [complianceReport, setComplianceReport] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+
+    // Focus into modal on open
+    closeButtonRef.current?.focus();
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      // Restore focus to trigger button on close
+      triggerRef?.current?.focus();
+    };
+  }, [isOpen, onClose, triggerRef]);
 
   if (!isOpen) return null;
 
@@ -118,9 +141,11 @@ export const GeminiComplianceModal: React.FC<ComplianceModalProps> = ({
             </div>
           </div>
           <button
+            ref={closeButtonRef}
+            type="button"
             onClick={onClose}
-            aria-label="Close dialog"
-            className="text-slate-400 hover:text-slate-200 text-lg px-2"
+            aria-label="Close compliance dialog"
+            className="text-slate-400 hover:text-slate-200 text-lg px-2 rounded focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
             ✕
           </button>
@@ -241,25 +266,27 @@ export const GeminiComplianceModal: React.FC<ComplianceModalProps> = ({
 
         <div className="flex items-center justify-end gap-3 pt-2">
           <button
+            type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-lg bg-[#1a2333] hover:bg-[#232e42] text-xs font-medium text-slate-300 transition-colors"
+            className="px-4 py-2 rounded-lg bg-[#1a2333] hover:bg-[#232e42] text-xs font-medium text-slate-300 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
             Close
           </button>
           <button
+            type="button"
             onClick={handleRequestBrief}
             disabled={loading}
-            className="px-4 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-xs font-semibold text-slate-950 flex items-center gap-2 shadow-lg shadow-cyan-500/20 transition-all disabled:opacity-50"
+            className="px-4 py-2 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-xs font-semibold text-slate-950 flex items-center gap-2 shadow-lg shadow-cyan-500/20 transition-all disabled:opacity-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
           >
             {loading ? (
               <>
-                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
                 Auditing Metadata...
               </>
             ) : (
               <>
                 Confirm & Request Brief
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
               </>
             )}
           </button>

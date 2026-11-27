@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { memo } from 'react';
 import { Shield, Lock } from 'lucide-react';
 
 interface PrivacyPanelProps {
@@ -6,7 +6,7 @@ interface PrivacyPanelProps {
   falsePositivesFiltered: number;
 }
 
-export const PrivacyPanel: React.FC<PrivacyPanelProps> = ({
+export const PrivacyPanel: React.FC<PrivacyPanelProps> = memo(({
   localDetections,
   falsePositivesFiltered,
 }) => {
@@ -18,13 +18,13 @@ export const PrivacyPanel: React.FC<PrivacyPanelProps> = ({
       <div className="flex flex-wrap items-center justify-between gap-4 mb-4 pb-4 border-b border-[#1f293d]">
         <div className="flex items-center gap-3">
           <div className="p-2.5 rounded-lg bg-cyan-500/10 border border-cyan-500/30 text-cyan-400">
-            <Shield className="w-5 h-5" />
+            <Shield className="w-5 h-5" aria-hidden="true" />
           </div>
           <div>
             <h3 className="font-semibold text-slate-100 flex items-center gap-2">
               Privacy Verification Boundary
               <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">
-                <Lock className="w-3 h-3" /> 100% Local Document Processing
+                <Lock className="w-3 h-3" aria-hidden="true" /> 100% Local Document Processing
               </span>
             </h3>
             <p className="text-xs text-slate-400 mt-0.5">
@@ -95,4 +95,6 @@ export const PrivacyPanel: React.FC<PrivacyPanelProps> = ({
       </div>
     </div>
   );
-};
+});
+
+PrivacyPanel.displayName = 'PrivacyPanel';
