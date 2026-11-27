@@ -11,6 +11,7 @@
 
 **Live demo:** https://shieldmask.netlify.app/
 **Source code:** https://github.com/ashish-jagdale-ai/shieldmask
+**LinkedIn post:** https://www.linkedin.com/posts/ashish-jagdale_promptwars-niatpune-hack2skill-ugcPost-7532004286944333824-dUup/
 
 ### What it does
 
