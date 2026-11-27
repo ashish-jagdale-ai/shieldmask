@@ -2,10 +2,24 @@
 
 **NIAT PromptWars 2026**
 
-[![ShieldMask CI](https://github.com/shieldmask/shieldmask/actions/workflows/ci.yml/badge.svg)](https://github.com/shieldmask/shieldmask/actions)
+[![ShieldMask CI](https://github.com/ashish-jagdale-ai/shieldmask/actions/workflows/ci.yml/badge.svg)](https://github.com/ashish-jagdale-ai/shieldmask/actions)
 ![Tests](https://img.shields.io/badge/tests-29%20passed-emerald)
 ![Privacy](https://img.shields.io/badge/transmission-0%20bytes-cyan)
 ![Node](https://img.shields.io/badge/node-24%20LTS-blue)
+
+## Try it live
+
+**Live demo:** https://shieldmask.netlify.app/
+**Source code:** https://github.com/ashish-jagdale-ai/shieldmask
+
+### What it does
+
+- Detects PII entirely client-side — emails, phone numbers, IPv4, Indian PAN, Aadhaar, and credit cards with Luhn validation
+- Three redaction modes: Full Mask, Partial Mask, and Consistent Pseudonymization
+- Live side-by-side diff of the original and sanitized document
+- One-click sanitized file download
+- Five one-click sample presets (Support Ticket, Resume, Clinical Note, Server Logs, Sample CSV)
+- Local compliance brief (DPDP Act 2023, GDPR, HIPAA) from count-only metadata — no document text ever leaves the browser
 
 ---
 
@@ -48,20 +62,16 @@ flowchart TD
         Engine --> Charts
     end
 
-    subgraph Hosting["Google Cloud Run (Static Hosting Only)"]
-        Container["node:24-slim Docker Container<br/>Multi-stage, Non-root User, Graceful SIGTERM"]
-        Static["Built Static Files (dist/)"]
-        API["Metadata Compliance Endpoint (/api/compliance-brief)<br/>Strict Zod Validation: Rejects Raw Text (HTTP 400)"]
+    subgraph Hosting["Netlify (Live Static Hosting)"]
+        Static["Built Static Files (dist/)<br/>Auto-deployed from main branch"]
     end
 
     subgraph GoogleAI["Google Gemini API (Optional Stage 4)"]
         GeminiFlash["Gemini 3.8 Flash (@google/genai)<br/>Receives Only Aggregate Counts & Document Statistics"]
     end
 
-    Container --> Static
     Static -. "Serves HTML/JS" .-> Browser
-    UI -. "Optional: Explicit User Confirmation<br/>Transmits Count-Only Metadata" .-> API
-    API --> GeminiFlash
+    UI -. "Optional: Gemini brief (metadata only)<br/>Falls back to local deterministic audit" .-> GeminiFlash
 ```
 
 ---
@@ -70,34 +80,35 @@ flowchart TD
 
 | Requirement (Verbatim from Statement) | Status | Implementing File / Feature |
 | :--- | :---: | :--- |
-| **Browser-based data sanitization tool** | **Complete** | [App.tsx](file:///c:/SHIELD%20MASK/src/App.tsx) — Full React 19 single-page dashboard. |
-| **Paste raw text or upload .txt or .csv files** | **Complete** | [App.tsx](file:///c:/SHIELD%20MASK/src/App.tsx#L125-L165) — Paste textarea + Drag-and-drop & file picker for `.txt` and `.csv`. Raw text scanned directly without parsing CSV cells first. |
-| **Client-side sanitization without external transmission** | **Complete** | [engine.ts](file:///c:/SHIELD%20MASK/src/engine/engine.ts) & [PrivacyPanel.tsx](file:///c:/SHIELD%20MASK/src/components/PrivacyPanel.tsx) — 0 bytes outbound document transmission. |
-| **Mandatory Category: Email addresses** | **Complete** | `/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g` in [engine.ts](file:///c:/SHIELD%20MASK/src/engine/engine.ts#L102). |
-| **Mandatory Category: Indian phone numbers** | **Complete** | `/(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/g` in [engine.ts](file:///c:/SHIELD%20MASK/src/engine/engine.ts#L248). |
-| **Mandatory Category: IPv4 addresses** | **Complete** | `/\b(?:\d{1,3}\.){3}\d{1,3}\b/g` + strict octet validation (0–255, rejects `300.12.4.1`) in [validators.ts](file:///c:/SHIELD%20MASK/src/engine/validators.ts#L64). |
-| **Mandatory Category: Indian PAN** | **Complete** | `/\b[A-Z]{5}[0-9]{4}[A-Z]\b/g` + 4th character holder validation (C, P, H, F, A, T, B, L, J, G) in [validators.ts](file:///c:/SHIELD%20MASK/src/engine/validators.ts#L52). |
-| **Mandatory Category: Indian Aadhaar** | **Complete** | `/\b\d{4}\s\d{4}\s\d{4}\b/g` & `/\b\d{12}\b/g` + 1st digit 2–9 + Verhoeff tables D & P checksum in [validators.ts](file:///c:/SHIELD%20MASK/src/engine/validators.ts#L18). |
-| **Mandatory Category: Credit card numbers with Luhn validation** | **Complete** | `/\b(?:\d[ -]?){12,18}\d\b/g` + Luhn checksum + network label helper (Visa, Mastercard, Amex, Discover) in [validators.ts](file:///c:/SHIELD%20MASK/src/engine/validators.ts#L4). |
-| **Deterministic Scan Order & Overlap Prevention** | **Complete** | Order: email &rarr; PAN &rarr; card &rarr; Aadhaar &rarr; IP &rarr; phone. Non-overlapping spans. Failed candidates silently consume spans so subsequent patterns cannot eat parts of them ([engine.ts](file:///c:/SHIELD%20MASK/src/engine/engine.ts#L17)). |
-| **Mandatory Mode 1: Full Mask** | **Complete** | Replaces with `[REDACTED]` or typed `[EMAIL_REDACTED]`, `[CARD_REDACTED]`, etc. via toggle ([engine.ts](file:///c:/SHIELD%20MASK/src/engine/engine.ts#L305)). |
-| **Mandatory Mode 2: Partial Mask** | **Complete** | Email `a***@domain.com`, phone `+91-XXXXXX7890`, PAN `ABCDE****F`, card `XXXX-XXXX-XXXX-1111`, Aadhaar `XXXX-XXXX-0124`, IP `203.0.***.42` ([engine.ts](file:///c:/SHIELD%20MASK/src/engine/engine.ts#L47)). |
-| **Mandatory Mode 3: Consistent Pseudonymization** | **Complete** | Normalized mapping per type (`EMAIL_01`, `PHONE_01`, `IP_01`, `PAN_01`, `AADHAAR_01`, `CARD_01`) created on first appearance and never reset mid-document ([engine.ts](file:///c:/SHIELD%20MASK/src/engine/engine.ts#L295)). |
-| **One-click sample noisy text loader (5 presets)** | **Complete** | Support Ticket (11 ent, 2 flt), Resume (5 ent, 0 flt), Clinical Note (5 ent, 1 flt), Server Logs (8 ent, 1 flt), Sample CSV (13 ent, 4 flt) in [presets.ts](file:///c:/SHIELD%20MASK/src/engine/presets.ts). |
-| **Side-by-side original and sanitized diff** | **Complete** | Live highlighted original + sanitized text in [App.tsx](file:///c:/SHIELD%20MASK/src/App.tsx#L400-L460). |
-| **Entity detection counts & False-positive counter** | **Complete** | Individual category cards + total card + real scan false-positive counter with expandable breakdown reasons in [FalsePositiveCounter.tsx](file:///c:/SHIELD%20MASK/src/components/FalsePositiveCounter.tsx). |
-| **One-click sanitized file download** | **Complete** | Preserves original filename with `-sanitized.txt` suffix ([App.tsx](file:///c:/SHIELD%20MASK/src/App.tsx#L96)). |
-| **Prompt Log** | **Complete** | [PROMPT_LOG.md](file:///c:/SHIELD%20MASK/PROMPT_LOG.md) + in-app viewer modal ([PromptLogModal.tsx](file:///c:/SHIELD%20MASK/src/components/PromptLogModal.tsx)). |
+| **Browser-based data sanitization tool** | **Complete** | [App.tsx](src/App.tsx) — Full React 19 single-page dashboard. |
+| **Paste raw text or upload .txt or .csv files** | **Complete** | [App.tsx](src/App.tsx#L125-L165) — Paste textarea + Drag-and-drop & file picker for `.txt` and `.csv`. Raw text scanned directly without parsing CSV cells first. |
+| **Client-side sanitization without external transmission** | **Complete** | [engine.ts](src/engine/engine.ts) & [PrivacyPanel.tsx](src/components/PrivacyPanel.tsx) — 0 bytes outbound document transmission. |
+| **Mandatory Category: Email addresses** | **Complete** | `/[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/g` in [engine.ts](src/engine/engine.ts#L102). |
+| **Mandatory Category: Indian phone numbers** | **Complete** | `/(?:\+91[\s-]?)?[6-9]\d{4}[\s-]?\d{5}\b/g` in [engine.ts](src/engine/engine.ts#L248). |
+| **Mandatory Category: IPv4 addresses** | **Complete** | `/\b(?:\d{1,3}\.){3}\d{1,3}\b/g` + strict octet validation (0–255, rejects `300.12.4.1`) in [validators.ts](src/engine/validators.ts#L64). |
+| **Mandatory Category: Indian PAN** | **Complete** | `/\b[A-Z]{5}[0-9]{4}[A-Z]\b/g` + 4th character holder validation (C, P, H, F, A, T, B, L, J, G) in [validators.ts](src/engine/validators.ts#L52). |
+| **Mandatory Category: Indian Aadhaar** | **Complete** | `/\b\d{4}\s\d{4}\s\d{4}\b/g` & `/\b\d{12}\b/g` + 1st digit 2–9 + Verhoeff tables D & P checksum in [validators.ts](src/engine/validators.ts#L18). |
+| **Mandatory Category: Credit card numbers with Luhn validation** | **Complete** | `/\b(?:\d[ -]?){12,18}\d\b/g` + Luhn checksum + network label helper (Visa, Mastercard, Amex, Discover) in [validators.ts](src/engine/validators.ts#L4). |
+| **Deterministic Scan Order & Overlap Prevention** | **Complete** | Order: email &rarr; PAN &rarr; card &rarr; Aadhaar &rarr; IP &rarr; phone. Non-overlapping spans. Failed candidates silently consume spans so subsequent patterns cannot eat parts of them ([engine.ts](src/engine/engine.ts#L17)). |
+| **Mandatory Mode 1: Full Mask** | **Complete** | Replaces with `[REDACTED]` or typed `[EMAIL_REDACTED]`, `[CARD_REDACTED]`, etc. via toggle ([engine.ts](src/engine/engine.ts#L305)). |
+| **Mandatory Mode 2: Partial Mask** | **Complete** | Email `a***@domain.com`, phone `+91-XXXXXX7890`, PAN `ABCDE****F`, card `XXXX-XXXX-XXXX-1111`, Aadhaar `XXXX-XXXX-0124`, IP `203.0.***.42` ([engine.ts](src/engine/engine.ts#L47)). |
+| **Mandatory Mode 3: Consistent Pseudonymization** | **Complete** | Normalized mapping per type (`EMAIL_01`, `PHONE_01`, `IP_01`, `PAN_01`, `AADHAAR_01`, `CARD_01`) created on first appearance and never reset mid-document ([engine.ts](src/engine/engine.ts#L295)). |
+| **One-click sample noisy text loader (5 presets)** | **Complete** | Support Ticket (11 ent, 2 flt), Resume (5 ent, 0 flt), Clinical Note (5 ent, 1 flt), Server Logs (8 ent, 1 flt), Sample CSV (13 ent, 4 flt) in [presets.ts](src/engine/presets.ts). |
+| **Side-by-side original and sanitized diff** | **Complete** | Live highlighted original + sanitized text in [App.tsx](src/App.tsx#L400-L460). |
+| **Entity detection counts & False-positive counter** | **Complete** | Individual category cards + total card + real scan false-positive counter with expandable breakdown reasons in [FalsePositiveCounter.tsx](src/components/FalsePositiveCounter.tsx). |
+| **One-click sanitized file download** | **Complete** | Preserves original filename with `-sanitized.txt` suffix ([App.tsx](src/App.tsx#L96)). |
+| **Prompt Log** | **Complete** | [PROMPT_LOG.md](PROMPT_LOG.md) + in-app viewer modal ([PromptLogModal.tsx](src/components/PromptLogModal.tsx)). |
 
 ---
 
-## Google Services Implementation
+## Services & Deployment
 
 | Google Service | Purpose & Privacy Guarantee | Implementation File Path |
 | :--- | :--- | :--- |
-| **Google Cloud Run** | Multi-stage production container hosting plain static files and optional metadata-only API. Listens on `$PORT` (8080) and handles `SIGTERM` gracefully. | [Dockerfile](file:///c:/SHIELD%20MASK/Dockerfile), [server.mjs](file:///c:/SHIELD%20MASK/server.mjs) |
-| **Google Charts** | Client-side visual distribution of detected entities by category. Includes automatic fallback if CDN fails to load. | [GoogleEntityChart.tsx](file:///c:/SHIELD%20MASK/src/components/GoogleEntityChart.tsx) |
-| **Google Gemini API (`@google/genai`)** | Optional compliance brief using **Gemini 3.8 Flash**. Evaluates aggregate metadata (counts, character lengths) only. Enforced via Zod `.strict()` schema rejecting raw text with HTTP 400. In-memory API key input with deterministic local fallback. | [complianceApi.ts](file:///c:/SHIELD%20MASK/src/server/complianceApi.ts), [GeminiComplianceModal.tsx](file:///c:/SHIELD%20MASK/src/components/GeminiComplianceModal.tsx) |
+| **Netlify (Live)** | Production static hosting for the [live demo](https://shieldmask.netlify.app/) — auto-deploys from `main`. Serves `dist/` with full client-side zero-transmission processing. | Netlify (connected to this repo) |
+| **Google Cloud Run (Optional)** | Optional multi-stage container deployment for plain static files and the metadata-only API. Listens on `$PORT` (8080) and handles `SIGTERM` gracefully. Not the live host — see Netlify above. | [Dockerfile](Dockerfile), [server.mjs](server.mjs) |
+| **Google Charts** | Client-side visual distribution of detected entities by category. Includes automatic fallback if CDN fails to load. | [GoogleEntityChart.tsx](src/components/GoogleEntityChart.tsx) |
+| **Google Gemini API (`@google/genai`)** | Optional compliance brief using **Gemini 3.8 Flash**. Evaluates aggregate metadata (counts, character lengths) only. Enforced via Zod `.strict()` schema rejecting raw text with HTTP 400. In-memory API key input with deterministic local fallback. | [complianceApi.ts](src/server/complianceApi.ts), [GeminiComplianceModal.tsx](src/components/GeminiComplianceModal.tsx) |
 
 ---
 
