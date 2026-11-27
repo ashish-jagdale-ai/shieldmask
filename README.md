@@ -155,17 +155,20 @@ npm run build
 npm run server
 ```
 
-### 4. Docker Build & Run (Google Cloud Run Ready)
+### 4. Production Deployment — Netlify & Cloud Run
+- **Live Netlify Deployment**: [https://shieldmask.netlify.app/](https://shieldmask.netlify.app/)
+  - Deploys static single-page app from `dist/` with full client-side zero-transmission processing.
+  - Automated deterministic compliance audit in-browser for static hosting.
+
+- **Optional Google Cloud Run Deployment**:
 ```bash
 # Build multi-stage image
 docker build -t shieldmask:latest .
 
-# Run container listening on port 8080
+# Run container locally listening on port 8080
 docker run -p 8080:8080 shieldmask:latest
-```
 
-### 5. Deploy to Google Cloud Run
-```bash
+# Deploy to Cloud Run
 gcloud run deploy shieldmask \
   --source . \
   --platform managed \
